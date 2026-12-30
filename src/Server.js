@@ -43,8 +43,18 @@ function loader (moduleOptions) {
     const host = moduleOptions?.host ?? defaultHost
     const hash = utils.mcHexDigest(createHash('sha1').update(serverid).update(sharedsecret).update(serverkey).digest())
     const data = await nf(`${host}/session/minecraft/hasJoined?username=${encodeURIComponent(username)}&serverId=${hash}`, { agent: moduleOptions?.agent, method: 'GET' })
-    const body = JSON.parse(await data.text())
-    if (body.id !== undefined) return body
+    const text = await data.text()
+    if (text.length === 0) throw new Error('Failed to verify username!')
+    let body
+    try {
+      body = JSON.parse(text)
+    } catch (e) {
+      if (e instanceof SyntaxError) {
+        throw new Error(`Response is not JSON. Status code: ${data.status ?? 'no status code'}`)
+      }
+      throw e
+    }
+    if (body?.id !== undefined) return body
     else throw new Error('Failed to verify username!')
   }
 

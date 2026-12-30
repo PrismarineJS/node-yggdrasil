@@ -62,6 +62,37 @@ describe('utils', () => {
       }
     })
 
+    it('should error on a generic non-JSON 403 response', done => {
+      uscope.post('/test-403', {}).reply(403, '<html>Forbidden</html>')
+      utils.call(google, 'test-403', {}, undefined, (err, data) => {
+        assert.strictEqual(data, undefined)
+        assert.ok(err instanceof Error)
+        assert.strictEqual(err.message, 'Response is not JSON. Status code: 403')
+        done()
+      })
+    })
+    it('should error on a generic non-JSON 403 response (promise)', async () => {
+      uscope.post('/test-403-promise', {}).reply(403, '<html>Forbidden</html>')
+      await assert.rejects(
+        () => utils.call(google, 'test-403-promise', {}, undefined),
+        { message: 'Response is not JSON. Status code: 403' }
+      )
+    })
+    it('should error on a CloudFlare blocked 403 response (promise)', async () => {
+      uscope.post('/test-cf', {}).reply(403, '<html>Request blocked.</html>')
+      await assert.rejects(
+        () => utils.call(google, 'test-cf', {}, undefined),
+        { message: 'Request blocked by CloudFlare' }
+      )
+    })
+    it('should error on a non-JSON 502 response (promise)', async () => {
+      uscope.post('/test-502', {}).reply(502, 'Bad Gateway')
+      await assert.rejects(
+        () => utils.call(google, 'test-502', {}, undefined),
+        { message: 'Response is not JSON. Status code: 502' }
+      )
+    })
+
     afterEach(() => {
       uscope.done()
     })
@@ -408,16 +439,23 @@ describe('Yggdrasil.server', () => {
 
       yggserver.hasJoined('ausername', 'cat', 'cat', 'cat', (err, data) => {
         assert.ok(err instanceof Error)
+        assert.strictEqual(err.message, 'Failed to verify username!')
         done()
       })
     })
     it('should fail on a 200 empty response (promise)', async () => {
       sscope.get('/session/minecraft/hasJoined?username=ausername&serverId=-af59e5b1d5d92e5c2c2776ed0e65e90be181f2a').reply(200)
-      try {
-        await yggserver.hasJoined('ausername', 'cat', 'cat', 'cat')
-      } catch (e) {
-        assert.ok(e instanceof Error)
-      }
+      await assert.rejects(
+        () => yggserver.hasJoined('ausername', 'cat', 'cat', 'cat'),
+        { message: 'Failed to verify username!' }
+      )
+    })
+    it('should fail on a non-JSON 502 response (promise)', async () => {
+      sscope.get('/session/minecraft/hasJoined?username=ausername&serverId=-af59e5b1d5d92e5c2c2776ed0e65e90be181f2a').reply(502, 'Bad Gateway')
+      await assert.rejects(
+        () => yggserver.hasJoined('ausername', 'cat', 'cat', 'cat'),
+        { message: 'Response is not JSON. Status code: 502' }
+      )
     })
   })
   afterEach(() => {

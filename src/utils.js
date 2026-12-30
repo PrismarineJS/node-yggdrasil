@@ -25,9 +25,8 @@ async function call (host, path, data, agent) {
         if ((body).includes('cf-error-code">1009')) {
           throw new Error('Your IP is banned by CloudFlare')
         }
-      } else {
-        throw new Error(`Response is not JSON. Status code: ${resp.status ?? 'no status code'}`)
       }
+      throw new Error(`Response is not JSON. Status code: ${resp.status ?? 'no status code'}`)
     } else {
       throw e
     }
